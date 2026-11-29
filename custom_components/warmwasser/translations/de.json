@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wärmepumpe und Speicher",
+        "description": "Woher die Werte kommen. Pflicht ist nur die Speichertemperatur; mit den Sollwerten Komfort/Eco kann die Integration „Nachheizen“, mit „Boiler heizt“ wird die Prognose genauer.",
+        "data": {
+          "temperatur": "Speichertemperatur",
+          "ziel": "Aktuelles Ziel der Wärmepumpe",
+          "komfort": "Sollwert Komfort",
+          "eco": "Sollwert Eco",
+          "heizt": "Wärmepumpe heizt Warmwasser",
+          "sperre": "Sperrzeit des Netzbetreibers",
+          "aufheizrate": "Aufheizrate"
+        },
+        "data_description": {
+          "temperatur": "Temperatur im Warmwasserspeicher (°C).",
+          "ziel": "Optional: das gerade gültige Warmwasser-Ziel der Wärmepumpe. Ohne: der Sollwert Komfort.",
+          "komfort": "Optional, nötig für „Nachheizen“: Warmwasser-Sollwert, den die Integration zum Nachheizen kurz anhebt (number oder input_number).",
+          "eco": "Optional: zweiter Sollwert, der beim Nachheizen ebenfalls angehoben wird.",
+          "heizt": "Optional: an, solange die Wärmepumpe Warmwasser bereitet (z. B. „Boiler heizt“).",
+          "sperre": "Optional: an während einer EVU-Sperrzeit.",
+          "aufheizrate": "Optional: Anstieg der Speichertemperatur in °C/h (z. B. ein Ableitungs-Helfer über 15 min). Ohne misst die Integration selbst."
+        }
+      },
+      "personen": {
+        "title": "Bescheid geben",
+        "description": "Wer soll eine Nachricht bekommen können, sobald das Warmwasser reicht? Je Person entsteht ein Auswahlfeld „Info …“ (Aus / Duschen / Baden), das auch die Karte setzt.",
+        "data": {
+          "personen": "Personen",
+          "link": "Seite beim Antippen der Nachricht"
+        },
+        "data_description": {
+          "personen": "Optional. Ohne Personen gibt es kein „Bescheid geben“.",
+          "link": "Optional, z. B. /dashboard-energie/warmwasser – öffnet sich in der App beim Antippen."
+        }
+      },
+      "handys": {
+        "title": "Handys",
+        "description": "Benachrichtigungsdienst je Person ({personen}) – meist notify.mobile_app_… der Home-Assistant-App."
+      }
+    },
+    "error": {
+      "eco_ohne_komfort": "Eco geht nur zusammen mit Komfort."
+    },
+    "abort": {
+      "single_instance_allowed": "Schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wärmepumpe und Speicher",
+        "description": "Woher die Werte kommen. Pflicht ist nur die Speichertemperatur; mit den Sollwerten Komfort/Eco kann die Integration „Nachheizen“, mit „Boiler heizt“ wird die Prognose genauer.",
+        "data": {
+          "temperatur": "Speichertemperatur",
+          "ziel": "Aktuelles Ziel der Wärmepumpe",
+          "komfort": "Sollwert Komfort",
+          "eco": "Sollwert Eco",
+          "heizt": "Wärmepumpe heizt Warmwasser",
+          "sperre": "Sperrzeit des Netzbetreibers",
+          "aufheizrate": "Aufheizrate"
+        },
+        "data_description": {
+          "temperatur": "Temperatur im Warmwasserspeicher (°C).",
+          "ziel": "Optional: das gerade gültige Warmwasser-Ziel der Wärmepumpe. Ohne: der Sollwert Komfort.",
+          "komfort": "Optional, nötig für „Nachheizen“: Warmwasser-Sollwert, den die Integration zum Nachheizen kurz anhebt (number oder input_number).",
+          "eco": "Optional: zweiter Sollwert, der beim Nachheizen ebenfalls angehoben wird.",
+          "heizt": "Optional: an, solange die Wärmepumpe Warmwasser bereitet (z. B. „Boiler heizt“).",
+          "sperre": "Optional: an während einer EVU-Sperrzeit.",
+          "aufheizrate": "Optional: Anstieg der Speichertemperatur in °C/h (z. B. ein Ableitungs-Helfer über 15 min). Ohne misst die Integration selbst."
+        }
+      },
+      "personen": {
+        "title": "Bescheid geben",
+        "description": "Wer soll eine Nachricht bekommen können, sobald das Warmwasser reicht? Je Person entsteht ein Auswahlfeld „Info …“ (Aus / Duschen / Baden), das auch die Karte setzt.",
+        "data": {
+          "personen": "Personen",
+          "link": "Seite beim Antippen der Nachricht"
+        },
+        "data_description": {
+          "personen": "Optional. Ohne Personen gibt es kein „Bescheid geben“.",
+          "link": "Optional, z. B. /dashboard-energie/warmwasser – öffnet sich in der App beim Antippen."
+        }
+      },
+      "handys": {
+        "title": "Handys",
+        "description": "Benachrichtigungsdienst je Person ({personen}) – meist notify.mobile_app_… der Home-Assistant-App."
+      },
+      "feinheiten": {
+        "title": "Feinheiten der Prognose",
+        "description": "Nur ändern, wenn die Prognose bei Ihrer Wärmepumpe deutlich daneben liegt. Aufheizrate ≈ a − b · Speichertemperatur (K/h).",
+        "data": {
+          "nachheizen_unter": "Wärmepumpe heizt nach, wenn der Speicher so weit unter ihr Ziel fällt",
+          "nachheizen_max": "Höchstes Ziel für „Nachheizen“ aus der Karte",
+          "modell_a": "Aufheizrate a",
+          "modell_b": "Aufheizrate b"
+        }
+      }
+    },
+    "error": {
+      "eco_ohne_komfort": "Eco geht nur zusammen mit Komfort."
+    }
+  },
+  "services": {
+    "nachheizen": {
+      "name": "Jetzt nachheizen",
+      "description": "Lässt die Wärmepumpe sofort Warmwasser bereiten: Sollwerte Komfort/Eco werden kurz angehoben und zurückgestellt, sobald das Ziel (+0,4 K) erreicht ist. Ein neuer Aufruf ersetzt einen laufenden.",
+      "fields": {
+        "ziel": {
+          "name": "Zieltemperatur",
+          "description": "Bis zu dieser Speichertemperatur (40–60 °C). Ohne Angabe: das normale Komfort-Ziel."
+        }
+      }
+    },
+    "nachheizen_beenden": {
+      "name": "Nachheizen beenden",
+      "description": "Stellt die gemerkten Sollwerte Komfort/Eco wieder ein.",
+      "fields": {
+        "abbrechen": {
+          "name": "Abbrechen",
+          "description": "Ein laufendes Nachheizen sofort stoppen."
+        }
+      }
+    }
+  }
+}

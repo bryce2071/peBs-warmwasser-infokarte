@@ -1,0 +1,127 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heat pump and tank",
+        "description": "Where the values come from. Only the tank temperature is required; with the comfort/eco set points the integration can reheat, with “heating” the forecast gets better.",
+        "data": {
+          "temperatur": "Tank temperature",
+          "ziel": "Current target of the heat pump",
+          "komfort": "Comfort set point",
+          "eco": "Eco set point",
+          "heizt": "Heat pump is heating hot water",
+          "sperre": "Utility lock-out",
+          "aufheizrate": "Heating rate"
+        },
+        "data_description": {
+          "temperatur": "Temperature in the hot water tank (°C).",
+          "ziel": "Optional: the hot water target currently in effect. Without: the comfort set point.",
+          "komfort": "Optional, needed for reheating: hot water set point the integration raises briefly (number or input_number).",
+          "eco": "Optional: second set point that is raised as well while reheating.",
+          "heizt": "Optional: on while the heat pump is heating hot water.",
+          "sperre": "Optional: on during a utility lock-out period.",
+          "aufheizrate": "Optional: rise of the tank temperature in °C/h (e.g. a derivative helper over 15 min). Without, the integration measures it itself."
+        }
+      },
+      "personen": {
+        "title": "Notify",
+        "description": "Who may get a message as soon as there is enough hot water? Each person gets a select “Info …” (Aus / Duschen / Baden), also set by the card.",
+        "data": {
+          "personen": "People",
+          "link": "Page opened when tapping the message"
+        },
+        "data_description": {
+          "personen": "Optional. Without people there is no notification.",
+          "link": "Optional, e.g. /dashboard-energy/hot-water – opens in the app when tapped."
+        }
+      },
+      "handys": {
+        "title": "Phones",
+        "description": "Notification service per person ({personen}) – usually notify.mobile_app_… of the Home Assistant app."
+      }
+    },
+    "error": {
+      "eco_ohne_komfort": "Eco needs comfort as well."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Heat pump and tank",
+        "description": "Where the values come from. Only the tank temperature is required; with the comfort/eco set points the integration can reheat, with “heating” the forecast gets better.",
+        "data": {
+          "temperatur": "Tank temperature",
+          "ziel": "Current target of the heat pump",
+          "komfort": "Comfort set point",
+          "eco": "Eco set point",
+          "heizt": "Heat pump is heating hot water",
+          "sperre": "Utility lock-out",
+          "aufheizrate": "Heating rate"
+        },
+        "data_description": {
+          "temperatur": "Temperature in the hot water tank (°C).",
+          "ziel": "Optional: the hot water target currently in effect. Without: the comfort set point.",
+          "komfort": "Optional, needed for reheating: hot water set point the integration raises briefly (number or input_number).",
+          "eco": "Optional: second set point that is raised as well while reheating.",
+          "heizt": "Optional: on while the heat pump is heating hot water.",
+          "sperre": "Optional: on during a utility lock-out period.",
+          "aufheizrate": "Optional: rise of the tank temperature in °C/h (e.g. a derivative helper over 15 min). Without, the integration measures it itself."
+        }
+      },
+      "personen": {
+        "title": "Notify",
+        "description": "Who may get a message as soon as there is enough hot water? Each person gets a select “Info …” (Aus / Duschen / Baden), also set by the card.",
+        "data": {
+          "personen": "People",
+          "link": "Page opened when tapping the message"
+        },
+        "data_description": {
+          "personen": "Optional. Without people there is no notification.",
+          "link": "Optional, e.g. /dashboard-energy/hot-water – opens in the app when tapped."
+        }
+      },
+      "handys": {
+        "title": "Phones",
+        "description": "Notification service per person ({personen}) – usually notify.mobile_app_… of the Home Assistant app."
+      },
+      "feinheiten": {
+        "title": "Forecast details",
+        "description": "Only change if the forecast is clearly off for your heat pump. Heating rate ≈ a − b · tank temperature (K/h).",
+        "data": {
+          "nachheizen_unter": "Heat pump reheats when the tank falls this far below its target",
+          "nachheizen_max": "Highest reheat target offered by the card",
+          "modell_a": "Heating rate a",
+          "modell_b": "Heating rate b"
+        }
+      }
+    },
+    "error": {
+      "eco_ohne_komfort": "Eco needs comfort as well."
+    }
+  },
+  "services": {
+    "nachheizen": {
+      "name": "Reheat now",
+      "description": "Makes the heat pump heat hot water right away: comfort/eco set points are raised briefly and restored once the target (+0.4 K) is reached. A new call replaces a running one.",
+      "fields": {
+        "ziel": {
+          "name": "Target temperature",
+          "description": "Up to this tank temperature (40–60 °C). Without: the normal comfort target."
+        }
+      }
+    },
+    "nachheizen_beenden": {
+      "name": "Stop reheating",
+      "description": "Restores the saved comfort/eco set points.",
+      "fields": {
+        "abbrechen": {
+          "name": "Cancel",
+          "description": "Stop a running reheat immediately."
+        }
+      }
+    }
+  }
+}

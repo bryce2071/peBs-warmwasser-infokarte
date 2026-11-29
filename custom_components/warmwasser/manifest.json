@@ -1,0 +1,24 @@
+{
+  "domain": "warmwasser",
+  "name": "Warmwasser-Infokarte",
+  "after_dependencies": [
+    "logbook",
+    "notify",
+    "recorder"
+  ],
+  "codeowners": [
+    "@bryce2071"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/bryce2071/peBs-warmwasser-infokarte",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bryce2071/peBs-warmwasser-infokarte/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.3.0"
+}

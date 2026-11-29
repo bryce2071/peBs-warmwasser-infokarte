@@ -1,0 +1,17 @@
+nachheizen:
+  fields:
+    ziel:
+      example: 45
+      selector:
+        number:
+          min: 40
+          max: 60
+          step: 0.5
+          mode: slider
+          unit_of_measurement: "°C"
+nachheizen_beenden:
+  fields:
+    abbrechen:
+      default: false
+      selector:
+        boolean:
