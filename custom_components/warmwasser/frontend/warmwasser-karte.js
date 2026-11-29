@@ -1,6 +1,6 @@
 /*
  * Warmwasser-Karte – Speicher der Wärmepumpe
- * Version 1.3.0 · 29.11.2026
+ * Version 1.3.1 · 29.11.2026
  *
  * Zeigt live die Speichertemperatur mit Ampel (reicht zum Baden / Duschen / zu kalt),
  * wann es voraussichtlich wieder reicht, ob es für 3 / 4 Duschen (am Wochenende auch
@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
 // Statusfarben (fest, immer mit Symbol + Text): gut / Warnung / kritisch

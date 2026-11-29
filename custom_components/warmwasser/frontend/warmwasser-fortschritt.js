@@ -1,6 +1,6 @@
 /*
  * Warmwasser-Fortschritt – Fortschrittsbalken als Zeile für eine Entities-Karte
- * Version 1.3.0 · 29.11.2026
+ * Version 1.3.1 · 29.11.2026
  *
  * Solange aufgeheizt wird, zeigt die Zeile einen Balken von der Speichertemperatur beim Start bis
  * zum Ziel, seit wann es läuft, wie lange es voraussichtlich noch braucht und wann es ungefähr
@@ -52,7 +52,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const IST_ENTITAET = /^[a-z_]+\.[a-z0-9_]+$/;
 const ANLAUF_MIN = 10; // die ersten Minuten nach dem Start nicht messen (Fühler fällt erst ab)
 const FENSTER_MIN = 30; // Aufheizrate über höchstens so viele Minuten messen

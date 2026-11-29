@@ -60,6 +60,25 @@ async def test_einrichtung_mit_personen(hass: ha_attrappe.FakeHass) -> None:
     }
 
 
+async def test_handy_vorschlag_vom_aktuellen_tracker(hass: ha_attrappe.FakeHass) -> None:
+    hass.zustand_aendern(
+        KIM,
+        "home",
+        {
+            "friendly_name": "Kim",
+            "source": "device_tracker.handy_b",
+            "device_trackers": ["device_tracker.uhr_kim", "device_tracker.handy_b"],
+        },
+    )
+    hass.services.vorhanden.add(("notify", "mobile_app_uhr_kim"))
+    flow = config_flow.WarmwasserConfigFlow()
+    flow.hass = hass
+    await flow.async_step_user({"temperatur": TEMPERATUR})
+    schritt = await flow.async_step_personen({"personen": [KIM]})
+    vorschlaege = {str(k): k.description for k in schritt["data_schema"].schema}
+    assert vorschlaege[KIM] == {"suggested_value": "mobile_app_handy_b"}
+
+
 async def test_einrichtung_ohne_personen_und_nur_temperatur(hass: ha_attrappe.FakeHass) -> None:
     flow = config_flow.WarmwasserConfigFlow()
     flow.hass = hass

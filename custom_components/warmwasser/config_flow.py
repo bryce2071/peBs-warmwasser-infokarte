@@ -98,9 +98,13 @@ def _notify_dienste(hass: HomeAssistant) -> list[str]:
 
 
 def _handy_vorschlag(hass: HomeAssistant, person: str, dienste: list[str]) -> str:
-    """Vorschlag: Benachrichtigungsdienst der Handy-App, deren Tracker zur Person gehört."""
+    """Vorschlag: Benachrichtigungsdienst der Handy-App, deren Tracker zur Person gehört – zuerst der Tracker, der
+    gerade den Ort der Person liefert (meist das Handy, nicht Uhr oder Tablet)."""
     st = hass.states.get(person)
-    for tracker in (st.attributes.get("device_trackers") or []) if st is not None else []:
+    if st is None:
+        return ""
+    trackers = [st.attributes.get("source"), *(st.attributes.get("device_trackers") or [])]
+    for tracker in [t for t in trackers if t]:
         kandidat = "mobile_app_" + str(tracker).split(".", 1)[-1]
         if kandidat in dienste:
             return kandidat
