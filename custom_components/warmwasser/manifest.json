@@ -1,6 +1,6 @@
 {
   "domain": "warmwasser",
-  "name": "Warmwasser-Infokarte",
+  "name": "peBs Warmwasser-Infokarte",
   "after_dependencies": [
     "logbook",
     "notify",
