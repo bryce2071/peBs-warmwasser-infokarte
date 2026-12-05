@@ -99,6 +99,12 @@ Optionen: `entity` (bzw. `skript`) – welcher Lauf, `ziel` (Zahl oder Entität)
 voran“), `auto_abbruch: true`, wenn eine eigene Automation bei „kommt kaum voran“ abbricht. So folgt die Zeile z. B.
 einer eigenen Legionellen-Aufheizung, die das Nachheizen mit `ziel: 60` nutzt.
 
+Winter-Modus: `winter` (Entität, z. B. ein `input_boolean`, das während des Laufs an ist – oder `true`) und
+`winter_titel` (Standard „Winter-Aufheizung“). Für Läufe, die bei Kälte nur so weit heizen, wie die Wärmepumpe
+schafft: Die Zeile zeigt dann eine blaue Schneeflocke, statt Prozent und Restzeit den Anstieg seit dem Start und die
+zuletzt gemessene Aufheizrate, und „kommt kaum voran“ ist ein ruhiger Hinweis („die WP ist am Limit“) statt einer
+Warnung.
+
 ## Entitäten
 
 | Entität | Inhalt |

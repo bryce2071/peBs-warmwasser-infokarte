@@ -1,6 +1,6 @@
 /*
  * Warmwasser-Fortschritt – Fortschrittsbalken als Zeile für eine Entities-Karte
- * Version 1.3.1 · 29.11.2026
+ * Version 1.4.0 · 05.12.2026
  *
  * Solange aufgeheizt wird, zeigt die Zeile einen Balken von der Speichertemperatur beim Start bis
  * zum Ziel, seit wann es läuft, wie lange es voraussichtlich noch braucht und wann es ungefähr
@@ -19,6 +19,12 @@
  *   dem Start zählen nicht, weil der Fühler beim Anlaufen erst abfällt). Bis genug gemessen ist
  *   (ca. 20 min), gilt das reine Modell bzw. das Attribut korrektur des Status-Sensors.
  *   +4 min, solange die WP noch nicht heizt.
+ *
+ * Winter-Modus (Option „winter“): für einen Lauf, der bei Kälte nur so weit heizt, wie die WP schafft
+ * (z. B. eine Legionellen-Aufheizung im Winter). Dann zeigt die Zeile eine Schneeflocke in Blau, statt
+ * Prozent und Restzeit den Anstieg seit dem Start und die zuletzt gemessene Aufheizrate, und
+ * „kommt kaum voran“ ist ein ruhiger Hinweis (die WP ist am Limit) statt einer Warnung. Den Hinweis
+ * „Bis zum Abbruch reicht es nicht“ gibt es im Winter-Modus nicht.
  *
  * Nur während des Laufs zeigen (Zeile in der Entities-Karte):
  *   - type: conditional
@@ -40,6 +46,8 @@
  *   abbruch_stunden: so lange wartet der Ablauf höchstens (sonst Attribut spaetestens, 0 = aus)
  *   abbrechen:       script.… für „Abbrechen“ (sonst warmwasser.nachheizen_beenden, false = kein Knopf)
  *   auto_abbruch:    true, wenn eine Automation bei „kommt kaum voran“ von selbst abbricht
+ *   winter:          Entität (an = Winter-Modus, z. B. input_boolean.…) oder true für immer
+ *   winter_titel:    Winter-Aufheizung
  *
  * Beispiel Legionellen-Aufheizung per Skript:
  *   type: custom:warmwasser-fortschritt
@@ -48,11 +56,12 @@
  *   ziel: 59.5
  *   abbruch_stunden: 3.5
  *   titel: Aufheizen auf 60 °C
+ *   winter: input_boolean.legionellen_winterlauf
  *
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const IST_ENTITAET = /^[a-z_]+\.[a-z0-9_]+$/;
 const ANLAUF_MIN = 10; // die ersten Minuten nach dem Start nicht messen (Fühler fällt erst ab)
 const FENSTER_MIN = 30; // Aufheizrate über höchstens so viele Minuten messen
@@ -121,6 +130,9 @@ const STIL = `
   animation: streifen 1s linear infinite;
 }
 .ruhig .fuell { background-color: var(--disabled-text-color, #898781); }
+.winter .symbol.an ha-icon { color: var(--info-color, #039be5); }
+.winter .spur { background: rgba(3, 155, 229, 0.22); background: color-mix(in srgb, var(--info-color, #039be5) 22%, transparent); }
+.winter:not(.ruhig) .fuell { background-color: var(--info-color, #039be5); }
 .spur.unbestimmt .fuell { width: 30% !important; animation: hin 1.4s ease-in-out infinite alternate; }
 @keyframes streifen { from { background-position: 0 0; } to { background-position: 20px 0; } }
 @keyframes hin { from { left: 0; } to { left: 70%; } }
@@ -163,6 +175,8 @@ class WarmwasserFortschritt extends HTMLElement {
       ziel: cfg.ziel != null && cfg.ziel !== '' ? cfg.ziel : null,
       abbruch_stunden: num(cfg.abbruch_stunden),
       auto_abbruch: cfg.auto_abbruch === true,
+      winter: cfg.winter === true || (typeof cfg.winter === 'string' && IST_ENTITAET.test(cfg.winter)) ? cfg.winter : null,
+      winter_titel: cfg.winter_titel || 'Winter-Aufheizung',
     };
     this._lauf = { ms: null, punkte: null, geladen: 0, id: null };
     if (this._hass) this._render();
@@ -213,7 +227,17 @@ class WarmwasserFortschritt extends HTMLElement {
     const c = this._cfg;
     const ids = [q.lauf, q.temperatur, c.status, q.kessel, q.sperre].filter(Boolean);
     if (typeof c.ziel === 'string' && IST_ENTITAET.test(c.ziel)) ids.push(c.ziel);
+    if (typeof c.winter === 'string') ids.push(c.winter);
     return ids;
+  }
+
+  // Winter-Modus: fest (winter: true) oder solange die angegebene Entität an ist
+  _istWinter() {
+    const w = this._cfg.winter;
+    if (w === true) return true;
+    if (typeof w !== 'string') return false;
+    const st = this._hass.states[w];
+    return !!st && st.state === 'on';
   }
 
   _zielWert(lauf, status) {
@@ -315,6 +339,8 @@ class WarmwasserFortschritt extends HTMLElement {
     const heizt = a.wp_heizt === true || (kessel != null && kessel.state === 'on');
     const gesperrt = !heizt && sperre != null && sperre.state === 'on';
     const fertig = t != null && ziel != null && t >= ziel;
+    const winter = this._istWinter();
+    const name = winter ? c.winter_titel : c.titel;
 
     const P = this._lauf.punkte;
     const t0 = P && P.length ? P[0].v : null;
@@ -335,17 +361,32 @@ class WarmwasserFortschritt extends HTMLElement {
       abbruch ? `<div class="hinweis warn">Bis zum Abbruch um ${esc(uhr(abbruch))} Uhr reicht es so voraussichtlich nicht.</div>` : '';
 
     let titel;
-    if (fertig) titel = `${c.titel} – gleich geschafft`;
-    else if (heizt) titel = `${c.titel} läuft`;
-    else if (gesperrt) titel = `${c.titel} – Pause (EVU-Sperre)`;
-    else titel = `${c.titel} – WP startet gleich`;
+    if (fertig) titel = `${name} – gleich geschafft`;
+    else if (winter && stockt) titel = `${name} – die WP ist am Limit`;
+    else if (heizt) titel = `${name} läuft`;
+    else if (gesperrt) titel = `${name} – Pause (EVU-Sperre)`;
+    else titel = `${name} – WP startet gleich`;
 
     const temps = t0 != null ? `${kurz(t0)} → ${kurz(t)} °C` : `jetzt ${kurz(t)} °C`;
     const seit = startMs ? `seit ${uhr(startMs)} Uhr` : '';
     let restText;
     let endeText = '';
     const hinweise = [];
-    if (fertig) restText = 'gleich geschafft';
+    if (winter) {
+      // Bei Kälte wird das Ziel meist nicht erreicht: statt Restzeit den Anstieg zeigen
+      restText = fertig ? 'gleich geschafft' : 'so weit die WP schafft';
+      if (gesperrt) endeText = 'wartet auf das Ende der EVU-Sperre';
+      else if (m) endeText = `zuletzt ${m.rate >= 0 ? '+' : ''}${kurz(m.rate)} K/h`;
+      else if (heizt && startMs) endeText = `Anstieg ab ca. ${uhr(startMs + (ANLAUF_MIN + MESS_MIN) * 60000)} Uhr`;
+      if (!stockt && !fertig) {
+        if (c.auto_abbruch) {
+          const bis = abbruch ? ` – spätestens um ${uhr(abbruch)} Uhr` : '';
+          hinweise.push(`<div class="hinweis">Endet, sobald die WP nicht mehr vorankommt${esc(bis)}.</div>`);
+        } else if (abbruch) {
+          hinweise.push(`<div class="hinweis">Endet spätestens um ${esc(uhr(abbruch))} Uhr.</div>`);
+        }
+      }
+    } else if (fertig) restText = 'gleich geschafft';
     else if (rest == null) restText = 'Restzeit unklar';
     else if (gesperrt) {
       restText = `danach noch ca. ${dauer(runden(rest))}`;
@@ -367,14 +408,24 @@ class WarmwasserFortschritt extends HTMLElement {
       const aussenSt = q.aussen ? h.states[q.aussen] : null;
       const aussen = num(aussenSt && aussenSt.state);
       const plus = `${m.anstieg >= 0 ? '+' : ''}${kurz(m.anstieg)} K in ${Math.round(m.minuten)} min`;
-      const folge = c.auto_abbruch ? ' Bleibt es so, wird automatisch abgebrochen.' : '';
-      hinweise.unshift(
-        `<div class="hinweis warn">Kommt kaum voran: ${esc(plus)}${aussen != null ? ` bei ${esc(kurz(aussen))} °C draußen` : ''}.${esc(folge)}</div>`
-      );
+      const draussen = aussen != null ? ` bei ${kurz(aussen)} °C draußen` : '';
+      if (winter) {
+        // im Winter-Modus erwartet: kein Fehler, sondern das Ende des Laufs
+        const folge = c.auto_abbruch ? ' Die Aufheizung endet gleich von selbst.' : ' Mehr schafft sie heute wohl nicht.';
+        hinweise.unshift(`<div class="hinweis">Kaum noch Anstieg: ${esc(plus)}${esc(draussen)}.${esc(folge)}</div>`);
+      } else {
+        const folge = c.auto_abbruch ? ' Bleibt es so, wird automatisch abgebrochen.' : '';
+        hinweise.unshift(`<div class="hinweis warn">Kommt kaum voran: ${esc(plus)}${esc(draussen)}.${esc(folge)}</div>`);
+      }
     }
 
+    // rechts im Kopf: Prozent bis zum Ziel – im Winter-Modus der Anstieg seit dem Start
+    const anstieg = t0 != null && t != null ? t - t0 : null;
+    let kopfRechts = prozent != null ? `${prozent} %` : null;
+    if (winter) kopfRechts = anstieg != null ? `${anstieg >= 0 ? '+' : ''}${kurz(anstieg)} K` : null;
+
     const breite = anteil == null ? 30 : anteil * 100;
-    const ariaText = `${prozent != null ? `${prozent} Prozent, ` : ''}${kurz(t)} °C, ${restText}`;
+    const ariaText = `${winter ? (kopfRechts ? `${kopfRechts}, ` : '') : prozent != null ? `${prozent} Prozent, ` : ''}${kurz(t)} °C, ${restText}`;
     const ruhig = !(heizt || fertig);
     const kannAbbrechen = this._kannAbbrechen();
     let aktion = '';
@@ -386,12 +437,12 @@ class WarmwasserFortschritt extends HTMLElement {
     }
 
     this.shadowRoot.innerHTML = `<style>${STIL}</style>
-      <div class="zeile${ruhig ? ' ruhig' : ''}">
-        <div class="symbol ${ruhig ? 'ruhig' : 'an'}" data-action="info"><ha-icon icon="mdi:fire"></ha-icon></div>
+      <div class="zeile${ruhig ? ' ruhig' : ''}${winter ? ' winter' : ''}">
+        <div class="symbol ${ruhig ? 'ruhig' : 'an'}" data-action="info"><ha-icon icon="${winter ? 'mdi:snowflake-thermometer' : 'mdi:fire'}"></ha-icon></div>
         <div class="inhalt">
           <div class="klick" role="button" tabindex="0" data-action="info" title="Verlauf der Speichertemperatur">
-            <div class="kopf"><span class="titel">${esc(titel)}</span>${prozent != null ? `<span class="prozent">${prozent} %</span>` : ''}</div>
-            <div class="spur${anteil == null ? ' unbestimmt' : ''}" role="progressbar" aria-label="${esc(c.titel)}" aria-valuemin="0" aria-valuemax="100"${
+            <div class="kopf"><span class="titel">${esc(titel)}</span>${kopfRechts != null ? `<span class="prozent">${esc(kopfRechts)}</span>` : ''}</div>
+            <div class="spur${anteil == null ? ' unbestimmt' : ''}" role="progressbar" aria-label="${esc(name)}" aria-valuemin="0" aria-valuemax="100"${
               prozent != null ? ` aria-valuenow="${prozent}"` : ''
             } aria-valuetext="${esc(ariaText)}">
               <div class="fuell${heizt ? ' streifen' : ''}" style="width:${breite.toFixed(1)}%"></div>

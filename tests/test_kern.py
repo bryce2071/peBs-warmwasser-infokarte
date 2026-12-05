@@ -62,8 +62,8 @@ async def test_einrichten_entitaeten_und_karten(hass: ha_attrappe.FakeHass) -> N
     assert zustand(hass, "select.warmwasser_info_kim").attributes == {"person": KIM, "icon": "mdi:bell-outline"}
     assert zustand(hass, NACHHEIZEN).state == "off"
     assert hass.extra_js == [
-        "/warmwasser_dateien/warmwasser-karte.js?v=1.3.1",
-        "/warmwasser_dateien/warmwasser-fortschritt.js?v=1.3.1",
+        "/warmwasser_dateien/warmwasser-karte.js?v=1.4.0",
+        "/warmwasser_dateien/warmwasser-fortschritt.js?v=1.4.0",
     ]
     assert hass.http.pfade[0].url_path == "/warmwasser_dateien"
     assert hass.http.pfade[0].path.endswith("custom_components/warmwasser/frontend")
