@@ -36,7 +36,7 @@
  * Quelle: https://github.com/bryce2071/peBs-warmwasser-infokarte (MIT-Lizenz)
  */
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const ABLAUF_STUNDEN = 4; // wie in der Integration (Attribut bescheid_stunden)
 
 // Statusfarben (fest, immer mit Symbol + Text): gut / Warnung / kritisch
@@ -186,6 +186,16 @@ th { font-weight: 500; }
 .laeuft .punkt.ruhig { animation: none; background: var(--disabled-text-color, #898781); }
 @media (prefers-reduced-motion: reduce) { .laeuft .punkt { animation: none; } }
 button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.hilfen:empty { display: none; }
+details.pebs-hilfe { border: 1px dashed var(--divider-color); border-radius: 10px; padding: 6px 10px; }
+details.pebs-hilfe > summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: center; color: var(--primary-color); font-size: 13px; font-weight: 500; }
+details.pebs-hilfe > summary::-webkit-details-marker { display: none; }
+details.pebs-hilfe > summary ha-icon { --mdc-icon-size: 18px; flex: none; }
+details.pebs-hilfe .pebs-hilfe-pfeil { margin-left: auto; transition: transform .2s; }
+details.pebs-hilfe[open] .pebs-hilfe-pfeil { transform: rotate(180deg); }
+.pebs-hilfe-text { font-size: 13px; line-height: 1.45; padding-top: 6px; color: var(--primary-text-color); }
+.pebs-hilfe-text ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.pebs-hilfe-text p { margin: 6px 0 0; } .pebs-hilfe-text b { font-weight: 600; }
 `;
 
 class WarmwasserKarte extends HTMLElement {
@@ -386,6 +396,7 @@ class WarmwasserKarte extends HTMLElement {
           <div class="verlauf"></div>
           <details class="werte"><summary>Werte</summary><div class="tabelle"></div></details>
           <div class="bescheid"></div>
+          <div class="hilfen"></div>
         </div>
       </ha-card>`;
     const r = this.shadowRoot;
@@ -395,6 +406,7 @@ class WarmwasserKarte extends HTMLElement {
     this._werte = r.querySelector('.werte');
     this._tabelle = r.querySelector('.tabelle');
     this._bescheidBox = r.querySelector('.bescheid');
+    this._hilfenBox = r.querySelector('.hilfen');
     const card = r.querySelector('ha-card');
     card.addEventListener('click', (e) => this._klick(e));
     card.addEventListener('keydown', (e) => {
@@ -573,6 +585,39 @@ class WarmwasserKarte extends HTMLElement {
       ${this._nachheizenBereich(a, t)}`;
 
     this._renderBescheid(st, a);
+    if (this._hilfenBox) this._hilfenBox.innerHTML = this._hilfeAllgemein(a, du, ba);
+  }
+
+  // ---------- Erklärung ----------
+
+  /* Zugeklappte Erklärung; ob offen oder zu, bleibt beim Neuzeichnen erhalten. Leere Punkte (false, '') fallen weg. */
+  _hilfe(key, titel, punkte, nachsatz = '') {
+    if (!this._hilfeOffen) {
+      this._hilfeOffen = new Set();
+      const wurzel = this.shadowRoot || this;
+      // Der Klick merkt den neuen Zustand sofort (falls gleich neu gezeichnet wird), „toggle“ gleicht danach ab.
+      wurzel.addEventListener('click', (ev) => {
+        const d = ev.target.closest ? ev.target.closest('summary')?.parentElement : null;
+        if (d?.dataset?.hilfe) { if (d.open) this._hilfeOffen.delete(d.dataset.hilfe); else this._hilfeOffen.add(d.dataset.hilfe); }
+      }, true);
+      wurzel.addEventListener('toggle', (ev) => {
+        const d = ev.target;
+        if (d?.dataset?.hilfe) { if (d.open) this._hilfeOffen.add(d.dataset.hilfe); else this._hilfeOffen.delete(d.dataset.hilfe); }
+      }, true);
+    }
+    return `<details class="pebs-hilfe" data-hilfe="${key}"${this._hilfeOffen.has(key) ? ' open' : ''}><summary><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${titel}</span><ha-icon class="pebs-hilfe-pfeil" icon="mdi:chevron-down"></ha-icon></summary><div class="pebs-hilfe-text"><ul>${punkte.filter(Boolean).map((p) => `<li>${p}</li>`).join('')}</ul>${nachsatz ? `<p>${nachsatz}</p>` : ''}</div></details>`;
+  }
+
+  _hilfeAllgemein(a, du, ba) {
+    const c = this._cfg;
+    return this._hilfe('allgemein', 'Wichtig zu wissen', [
+      `Aus der Temperatur im Speicher rechnet die Karte, ob das Warmwasser zum Duschen${du != null ? ` (ab ${esc(kurz(du))} °C)` : ''} oder Baden${ba != null ? ` (ab ${esc(kurz(ba))} °C)` : ''} reicht – und wenn nicht, wann wieder: aus dem Ziel der Wärmepumpe, ob sie gerade heizt, der Sperrzeit des Netzbetreibers und der Aufheizrate.`,
+      'Die Schwellen änderst du, indem du die Zahlen an den Strichen unter dem Balken antippst. Ein Tipp auf die große Temperatur zeigt deren Verlauf.',
+      c.szenarien !== false ? `„Reicht der Speicher für …“ rechnet mit den Annahmen der Integration (Speichergröße, Liter je Dusche und je Bad)${num(a.speicher_liter) != null ? ` – zurzeit ${esc(kurz(num(a.speicher_liter)))} l Speicher` : ''}.` : '',
+      c.nachheizen !== false ? '<b>Nachheizen</b> hebt die Sollwerte der Wärmepumpe kurz so weit an, dass sie sofort startet. Ist das Ziel erreicht oder hört sie auf, kommen die normalen Werte zurück – spätestens nach 5 Stunden, auch nach einem Neustart. Jeder Knopf fragt vorher nach; der große erscheint nur, wenn Nachheizen gerade etwas bringt.' : '',
+      c.bescheid !== false ? '<b>Bescheid geben</b>: Person und Duschen oder Baden wählen – sobald es reicht, kommt eine Nachricht aufs Handy. Ein Wunsch, der nicht erfüllt wird, endet nach 4 Stunden mit einer leisen Info.' : '',
+      'Unter „Werte“ stehen die tiefsten und höchsten Temperaturen je Stunde.',
+    ]);
   }
 
   // ---------- Reicht für … (Szenarien) ----------
