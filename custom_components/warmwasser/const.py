@@ -5,7 +5,7 @@ from __future__ import annotations
 DOMAIN = "warmwasser"
 NAME = "Warmwasser-Infokarte"
 GERAET = "Warmwasser"  # Gerätename = Vorsilbe der Entitätsnamen („Warmwasser Status“, „Warmwasser Duschen ab“ …)
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 
 # Entitäten der Integration (feste IDs, damit Karte, Automationen und Verlauf sie wiederfinden)
 STATUS = "sensor.warmwasser_status"
