@@ -18,7 +18,7 @@
  *   minuten: 10                Abstand der Zeilen (5, 10, 30, 60) – in der Karte umschaltbar
  *   tage: 10                   so viele Tage anbieten
  */
-const VERSION = '1.15.0';
+const VERSION = '1.15.1';
 const MIN = 60000;
 const SCHRITTE = [5, 10, 30, 60];
 const LUECKE_MIN = 10; // Unterbrechungen bis dahin (Neustart, Umschalten der Pumpe) teilen einen Lauf nicht
@@ -1232,7 +1232,7 @@ class PebsWpTemperaturlog extends HTMLElement {
   _tag(von, vor) {
     const key = `t${von}`;
     const offen = this._auf.has(key);
-    const kopf = `<button class="tagkopf" data-a="auf" data-w="${key}" data-offen="${offen ? 1 : 0}" aria-expanded="${offen}">${tagName(von, vor)}<ha-icon class="dreh" icon="mdi:chevron-down"></ha-icon></button>`;
+    const kopf = `<button class="tagkopf" data-a="auf" data-w="${key}" data-offen="${offen ? 1 : 0}" aria-expanded="${offen}">${tagName(von, vor)}<ha-icon class="dreh" icon="mdi:chevron-double-down"></ha-icon></button>`;
     if (!offen) return `<div class="tag">${kopf}</div>`;
     const tag = this._tage.get(von);
     let innen;
@@ -1271,7 +1271,7 @@ class PebsWpTemperaturlog extends HTMLElement {
       <span class="t"><b>${art.name}</b> ${l.a === von ? '0:00' : uhr(l.a)} – ${laeuft ? 'läuft noch' : uhr(l.b)}<br>
         Ø raus <span class="raus">${grad(l.vor)}</span> → zurück <span class="rein">${grad(l.rueck)}</span><br>
         <span class="klein">${dauer(l.b - l.a)} · Unterschied ${this._diff(l.vor, l.rueck)}${eis}</span></span>
-      <ha-icon class="dreh" icon="mdi:chevron-down"></ha-icon></button>`;
+      <ha-icon class="dreh" icon="mdi:chevron-double-down"></ha-icon></button>`;
     if (!offen) return `<div class="lauf ${l.art}">${kopf}</div>`;
     const mitB = !!this._cfg[l.art === 'warmwasser' ? 'speicher' : 'puffer'];
     const reihen = zeilen(l, tag.daten, von, this._minuten).reverse();

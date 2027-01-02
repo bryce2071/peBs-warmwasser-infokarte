@@ -61,7 +61,7 @@
  * Quelle: https://github.com/bryce2071/peBs-ha-warmwasser-infokarten (MIT-Lizenz)
  */
 
-const VERSION = '1.15.0';
+const VERSION = '1.15.1';
 const IST_ENTITAET = /^[a-z_]+\.[a-z0-9_]+$/;
 const ANLAUF_MIN = 10; // die ersten Minuten nach dem Start nicht messen (Fühler fällt erst ab)
 const FENSTER_MIN = 30; // Aufheizrate über höchstens so viele Minuten messen
